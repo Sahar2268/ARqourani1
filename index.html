@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>واقعیت افزوده - جشنواره قرآن، عترت و نماز خوزستان</title>
+
+  <!-- Mind-AR + A-Frame (رایگان و بدون واترمارک) -->
+  <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+
+  <style>
+    html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; font-family: Tahoma, Arial, sans-serif; }
+
+    #loading-screen {
+      position: fixed; inset: 0; background: #0b1a33;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      color: #f5e7c4; z-index: 999; text-align: center; padding: 20px; box-sizing: border-box;
+    }
+    #loading-screen h2 { margin-bottom: 10px; }
+    #loading-screen p { opacity: .8; font-size: 14px; }
+
+    #scan-hint {
+      position: fixed; bottom: 30px; left: 0; right: 0;
+      text-align: center; color: white; font-size: 16px;
+      text-shadow: 0 1px 4px rgba(0,0,0,.8); z-index: 50; pointer-events: none;
+    }
+
+    /* دکمه شروع ویدیو (مرورگرها پخش خودکار صدا را بدون تعامل کاربر مسدود می‌کنند) */
+    #play-btn {
+      position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%);
+      background: #c9a227; color: #0b1a33; border: none; border-radius: 30px;
+      padding: 12px 26px; font-size: 15px; font-weight: bold; z-index: 60;
+      display: none; box-shadow: 0 3px 10px rgba(0,0,0,.4);
+    }
+  </style>
+</head>
+<body>
+
+  <div id="loading-screen">
+    <h2>در حال آماده‌سازی واقعیت افزوده...</h2>
+    <p>پوستر جشنواره قرآن، عترت و نماز را مقابل دوربین بگیرید</p>
+  </div>
+
+  <div id="scan-hint">📷 دوربین را روی پوستر جشنواره بگیرید</div>
+  <button id="play-btn">▶ پخش ویدیو</button>
+
+  <a-scene
+    mindar-image="imageTargetSrc: ./assets/targets.mind; autoStart: true; uiScanning: no;"
+    color-space="sRGB"
+    renderer="colorManagement: true, physicallyCorrectLights"
+    vr-mode-ui="enabled: false"
+    device-orientation-permission-ui="enabled: true"
+  >
+
+    <a-assets>
+      <img id="overlay-img" src="./assets/overlay.png" />
+      <video id="ar-video" src="./assets/video.mp4" preload="auto" loop="false" playsinline webkit-playsinline crossorigin="anonymous"></video>
+    </a-assets>
+
+    <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+
+    <!-- target index 0 = مارکر پوستر با عکس آقای صاکی -->
+    <a-entity mindar-image-target="targetIndex: 0" id="target-anchor">
+
+      <!-- لوگوی دایره‌ای شفاف که روی پوستر ظاهر می‌شود -->
+      <a-image
+        id="overlay-plane"
+        src="#overlay-img"
+        position="0 0 0"
+        rotation="0 0 0"
+        width="1"
+        height="1"
+        opacity="0"
+        material="transparent: true; alphaTest: 0.05;"
+      ></a-image>
+
+      <!-- ویدیو: کمی بالاتر یا کنار لوگو - قابل تنظیم -->
+      <a-video
+        id="video-plane"
+        src="#ar-video"
+        position="0 -1.1 0"
+        width="1.3"
+        height="0.73"
+        opacity="0"
+      ></a-video>
+
+    </a-entity>
+
+  </a-scene>
+
+  <script>
+    const sceneEl = document.querySelector('a-scene');
+    const overlayPlane = document.querySelector('#overlay-plane');
+    const videoPlane = document.querySelector('#video-plane');
+    const videoEl = document.querySelector('#ar-video');
+    const scanHint = document.querySelector('#scan-hint');
+    const playBtn = document.querySelector('#play-btn');
+    const loadingScreen = document.querySelector('#loading-screen');
+    const anchor = document.querySelector('#target-anchor');
+
+    sceneEl.addEventListener('renderstart', () => {
+      loadingScreen.style.display = 'none';
+    });
+
+    anchor.addEventListener('targetFound', () => {
+      scanHint.style.display = 'none';
+      overlayPlane.setAttribute('opacity', '1');
+      videoPlane.setAttribute('opacity', '1');
+      playBtn.style.display = 'block';
+    });
+
+    anchor.addEventListener('targetLost', () => {
+      scanHint.style.display = 'block';
+      overlayPlane.setAttribute('opacity', '0');
+      videoPlane.setAttribute('opacity', '0');
+      videoEl.pause();
+      playBtn.style.display = 'none';
+    });
+
+    playBtn.addEventListener('click', () => {
+      videoEl.currentTime = 0;
+      videoEl.play();
+      playBtn.style.display = 'none';
+    });
+
+    videoEl.addEventListener('ended', () => {
+      playBtn.style.display = 'block';
+    });
+  </script>
+
+</body>
+</html>
